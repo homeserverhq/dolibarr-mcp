@@ -75,6 +75,10 @@ The MCP server serves at `http://dolibarr-mcp:80/mcp`
   key fields (e.g. `name` for third parties). All other fields default to
   empty strings or reasonable values. The owner/user assignment field is
   automatically set to the authenticated user for most resources.
+- **🏷️ Tool Annotations** — All tools expose standard MCP
+  `ToolAnnotations` hints (`readOnlyHint`, `destructiveHint`,
+  `idempotentHint`, `openWorldHint`). The `tags` field carries
+  grouping metadata (`basic`/`advanced`/`primary` + `dolibarr`).
 
 ## 🛠️ API Tool Mapping
 
