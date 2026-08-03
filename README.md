@@ -26,7 +26,7 @@ relationship management.
 - **🏷️ Tool Annotations** — All tools expose standard MCP
   `ToolAnnotations` hints (`readOnlyHint`, `destructiveHint`,
   `idempotentHint`, `openWorldHint`). The `tags` field carries
-  grouping metadata (`basic`/`advanced`/`primary` + `dolibarr`).
+  grouping metadata (`basic`/`primary`/`advanced` + `dolibarr`).
 
 ## 🔧 Environment Variables
 
