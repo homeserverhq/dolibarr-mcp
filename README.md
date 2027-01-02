@@ -21,7 +21,7 @@ relationship management.
   and maximize context window efficiency.
 - **⚡ Efficient Gets** — GET responses return only commonly used fields by
   default. Full objects are available via an `include_all_fields` flag.
-- **🧪 Comprehensive Testing** — 531 automated tests covering all tool
+- **🧪 Comprehensive Testing** — 575 automated tests covering all tool
   domains, run via the test runner pipeline.
 - **🏷️ Tool Annotations** — All tools expose standard MCP
   `ToolAnnotations` hints (`readOnlyHint`, `destructiveHint`,
@@ -32,7 +32,8 @@ relationship management.
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `DOLIBARR_BASE_URL` | Yes | Docker-internal URL of the Dolibarr API |
+| `DOLIBARR_BASE_URL` | Yes | Docker-internal base URL of the Dolibarr instance (the client appends `/api/index.php`). |
+| `DOLIBARR_PUBLIC_URL` | Yes | External client-facing URL of your Dolibarr instance (e.g. `https://dolibarr.example.com`). When set, certain tools apply this base URL to the response. Falls back to `DOLIBARR_BASE_URL` if unset. |
 | `MCP_SERVER_PORT` | Yes | Port number the MCP server listens on |
 | `ALLOW_ALL_AGGREGATE` | No | When `true`, aggregate listing tools honor the `include_all_fields` parameter. When `false` (default), the parameter is silently forced to `False` for aggregate list operations. |
 | `IS_STATEFUL` | No | When `true`, uses stateful Streamable HTTP with session tracking. When `false` (default), uses stateless mode. |
@@ -47,6 +48,7 @@ relationship management.
 3. Run the server:
     ```bash
     export DOLIBARR_BASE_URL=http://localhost:8040
+    export DOLIBARR_PUBLIC_URL=https://dolibarr.example.com
     export MCP_SERVER_PORT=80
     python -m src.main
     ```
@@ -59,6 +61,7 @@ Build and run the server using Docker:
 docker build -t dolibarr-mcp:latest .
 docker run -d --name dolibarr-mcp \
     -e DOLIBARR_BASE_URL="http://dolibarr-app:80" \
+    -e DOLIBARR_PUBLIC_URL="https://dolibarr.example.com" \
     -e MCP_SERVER_PORT=80 \
     dolibarr-mcp:latest
 
@@ -75,6 +78,9 @@ The MCP server serves at `http://dolibarr-mcp:80/mcp`
 - **⚡ TOON Compression** — All bulk list responses are automatically
   compressed using TOON (Token-Optimized Object Notation) to reduce token
   consumption by 30-60%.
+- **🕒 Timestamps** — The backend stack timezone is UTC; naive backend
+  timestamps are normalized as UTC and returned as ISO 8601 with an explicit
+  offset.
 - **📝 Required Fields & Defaults** — Each `create_*` tool requires specific
   key fields (e.g. `name` for third parties). All other fields default to
   empty strings or reasonable values. The owner/user assignment field is
