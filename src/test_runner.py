@@ -4,7 +4,7 @@ One flat list. One loop. Zero if/and/or/isinstance/ternary.
 """
 import json, os, re, sys, time, uuid, httpx
 
-MCP_URL = f"http://localhost:{os.environ.get('MCP_SERVER_PORT','6033')}/mcp"
+MCP_URL = os.environ.get("MCP_URL") or f"http://localhost:{os.environ.get('MCP_SERVER_PORT','6033')}/mcp"
 HDR = {"Authorization": f"Bearer {os.environ.get('API_KEY','')}", "Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
 rid = uuid.uuid4().hex[:8]
 store = {}
@@ -15,7 +15,7 @@ def now():
 
 # HARDCODED: System seed data IDs (guaranteed by base install)
 # These are unavoidable hardcoded values — documented here to stand out.
-store["payment_type_id.id"] = "1"
+store["payment_type_id.id"] = "2"
 store["expense_type_id.id"] = "1"
 store["holiday_type_id.id"] = "1"
 # HARDCODED: Workstations — API rejects create/delete on seed data,
@@ -48,11 +48,11 @@ ALL_TESTS = [
     ("C1 create_proposals", "proposals_create", '{"socid": {thirdparty.id}, "date": "{now}"}', "proposal", ""),
     ("C1 create_orders", "orders_create", '{"socid": {thirdparty.id}, "date": "{now}"}', "order", ""),
     ("C1 create_invoices", "invoices_create", '{"socid": {thirdparty.id}, "date": "{now}", "invoice_type": "standard"}', "invoice", ""),
-    ("C1 create_payments", "payments_create", '{"datepaye": "{now}", "paymentid": {payment_type_id.id}, "amount": 10.0, "accountid": {bankaccount.id}, "socid": {thirdparty.id}}', "payment", ""),
+    ("C1 create_payments", "payments_create", '{"datepaye": "2026-06-22", "paymentid": {payment_type_id.id}, "amount": 10.0, "accountid": {bankaccount.id}, "socid": {thirdparty.id}}', "payment", ""),
     ("C1 create_supplier_orders", "supplier_orders_create", '{"socid": {thirdparty.id}, "date": "{now}"}', "supplier_order", ""),
-    ("C1 create_supplier_invoices", "supplier_invoices_create", '{"socid": {thirdparty.id}, "date": "{now}"}', "supplier_invoice", ""),
+    ("C1 create_supplier_invoices", "supplier_invoices_create", '{"socid": {thirdparty.id}, "ref": "INV-{rid}", "ref_supplier": "RS-{rid}", "date": "{now}", "total_ht": 10.0, "total_tva": 0.0, "total_ttc": 10.0}', "supplier_invoice", ""),
     ("C1 create_supplier_proposals", "supplier_proposals_create", '{"socid": {thirdparty.id}, "date": "{now}"}', "supplier_proposal", ""),
-    ("C1 create_contracts", "contracts_create", '{"socid": {thirdparty.id}, "ref": "t{rid}-CT", "date_contrat": "{now}", "commercial_signature_id": {contact.id}, "commercial_suivi_id": {contact.id}}', "contract", ""),
+    ("C1 create_contracts", "contracts_create", '{"socid": {thirdparty.id}, "ref": "t{rid}-CT", "date_contrat": "{now}", "commercial_signature_id": 1, "commercial_suivi_id": 1}', "contract", ""),
     ("C1 create_boms", "boms_create", '{"ref": "t{rid}-BOM", "label": "t{rid}-BillOfMaterials", "fk_product": {product.id}, "qty": 1.0, "bomtype": "manufacturing", "status": 0}', "bom", ""),
     ("C1 create_mos", "mos_create", '{"ref": "t{rid}-MO", "label": "t{rid}-ManufOrder", "fk_product": {product.id}, "qty": 5.0, "fk_warehouse": {warehouse.id}, "mrptype": "manufacturing", "status": 0}', "mo", ""),
     ("C1 create_projects", "projects_create", '{"ref": "t{rid}-PRJ", "title": "t{rid}-Project"}', "project", ""),
@@ -60,11 +60,14 @@ ALL_TESTS = [
     ("C1 create_shipments", "shipments_create", '{"socid": {thirdparty.id}, "ref": "t{rid}-SHP", "origin_id": {order.id}, "origin_type": "commande"}', "shipment", ""),
     ("C1 create_receptions", "receptions_create", '{"socid": {thirdparty.id}, "ref": "t{rid}-REC", "origin_id": {supplier_order.id}, "origin_type": "commande_fournisseur"}', "reception", ""),
     ("C1 create_interventions", "interventions_create", '{"socid": {thirdparty.id}, "ref": "t{rid}-IN"}', "intervention", ""),
-    ("C1 create_users", "users_create", '{"login": "t{rid}-user", "email": "t{rid}-u@test.com", "password": "test1234", "lastname": "t{rid}-Last", "firstname": "t{rid}-First"}', "user", ""),
-    ("C1 create_expense_reports", "expense_reports_create", '{"fk_user": {user.id}, "date_debut": "2026-06-01T12:00:00+00:00", "date_fin": "2026-06-22T12:00:00+00:00", "fk_user_author": {user.id}}', "expense_report", ""),
-    ("C1 create_holidays", "holidays_create", '{"fk_user": {user.id}, "date_debut": "2026-07-01T00:00:00+00:00", "date_fin": "2026-07-05T00:00:00+00:00", "halfday": "full", "fk_type": {holiday_type_id.id}, "note": "t{rid}-Holiday", "fk_validator": {user.id}}', "holiday", ""),
+    ("C1 create_users", "users_create", '{"login": "t{rid}-user", "email": "t{rid}-u@test.com", "password": "TestPass1234", "lastname": "t{rid}-Last", "firstname": "t{rid}-First"}', "user", ""),
+    ("C1 create_expense_reports", "expense_reports_create", '{"fk_user": 1, "date_debut": "2026-06-01T12:00:00+00:00", "date_fin": "2026-06-22T12:00:00+00:00", "fk_user_author": 1}', "expense_report", ""),
+    ("C1 create_holidays", "holidays_create", '{"fk_user": 1, "date_debut": "2026-07-01T00:00:00+00:00", "date_fin": "2026-07-05T00:00:00+00:00", "halfday": "full", "fk_type": {holiday_type_id.id}, "note_text": "t{rid}-Holiday", "fk_validator": 1}', "holiday", ""),
+    ("C1 create_holidays2", "holidays_create", '{"fk_user": 1, "date_debut": "2026-08-01T00:00:00+00:00", "date_fin": "2026-08-05T00:00:00+00:00", "halfday": "full", "fk_type": {holiday_type_id.id}, "note_text": "t{rid}-Holiday2", "fk_validator": 1}', "holiday2", ""),
     ("C1 create_agenda_events", "agenda_events_create", '{"type_code": "AC_OTH", "datep": "{now}", "label": "t{rid}-Event"}', "agenda_event", ""),
     ("C1 create_categories", "categories_create", '{"ref": "t{rid}-CAT", "label": "t{rid}-Category", "type": "product"}', "category", ""),
+    ("C1 create_categories_customer", "categories_create", '{"ref": "t{rid}-CATC", "label": "t{rid}-CatCustomer", "type": "customer"}', "category_customer", ""),
+    ("C1 create_categories_contact", "categories_create", '{"ref": "t{rid}-CATK", "label": "t{rid}-CatContact", "type": "contact"}', "category_contact", ""),
     ("C1 create_mailings", "mailings_create", '{"title": "t{rid}-Mailing", "sujet": "Test Sujet", "body": "Test email body", "email_from": "test@example.com"}', "mailing", ""),
     ("C1 create_multi_currencies", "multi_currencies_create", '{"code": "' + _CODE_MC + '", "name": "t{rid}-Currency", "rate": 1.0}', "multi_currency", ""),
     ("C1 create_tickets", "tickets_create", '{"subject": "t{rid}-Ticket", "type_code": "COM", "severity_code": "MINOR", "category_code": "OTH"}', "ticket", ""),
@@ -138,7 +141,7 @@ ALL_TESTS = [
     ("C3 update_agenda_events", "agenda_events_update", '{"id": {agenda_event.id}, "label": "Updated Event"}', "last", ""),
     # Holidays
     ("C2 get_holidays_by_id", "holidays_get", '{"id": {holiday.id}}', "holiday", ""),
-    ("C3 update_holidays", "holidays_update", '{"id": {holiday.id}, "note": "Updated holiday"}', "last", ""),
+    ("C3 update_holidays", "holidays_update", '{"id": {holiday.id}, "note_text": "Updated holiday"}', "last", ""),
     # ExpenseReports
     ("C2 get_expense_reports_by_id", "expense_reports_get", '{"id": {expense_report.id}}', "expense_report", ""),
     ("C3 update_expense_reports", "expense_reports_update", '{"id": {expense_report.id}, "note_public": "Updated"}', "last", ""),
@@ -183,7 +186,7 @@ ALL_TESTS = [
     ("C3 update_supplier_proposals", "supplier_proposals_update", '{"id": {supplier_proposal.id}, "note_public": "Updated", "note_private": "Private note"}', "last", ""),
     # SupplierInvoices
     ("C2 get_supplier_invoices_by_id", "supplier_invoices_get", '{"id": {supplier_invoice.id}}', "supplier_invoice", ""),
-    ("C3 update_supplier_invoices", "supplier_invoices_update", '{"id": {supplier_invoice.id}, "note_public": "Updated"}', "last", ""),
+    ("C3 update_supplier_invoices", "supplier_invoices_update", '{"id": {supplier_invoice.id}, "note_public": "Updated", "total_ht": 10.0, "total_tva": 0.0, "total_ttc": 10.0}', "last", ""),
     ("C3s supplier_invoices_supplier_invoices_get_lines", "supplier_invoices_get_lines", '{"id": {supplier_invoice.id}}', "last", ""),
     ("C3s supplier_invoices_supplier_invoices_get_payments", "supplier_invoices_get_payments", '{"id": {supplier_invoice.id}}', "last", ""),
     # SupplierOrders
@@ -294,8 +297,8 @@ ALL_TESTS = [
     ("P4_warehouses_list_products", "warehouses_list_products", '{"id": {warehouse.id}}', "last", ""),
     # Proposals
     ("P4_proposals_get_lines", "proposals_get_lines", '{"id": {proposal.id}}', "last", ""),
-    ("P4_proposals_create_line", "proposals_create_line", '{"id": {proposal.id}, "desc": "Test line", "qty": 1, "subprice": 10.0, "product_id": {product.id}}', "proposal_line", ""),
-    ("P4_proposals_create_line_f3", "proposals_create_line", '{"id": {proposal.id}, "desc": "F3 test line", "qty": 1, "subprice": 10.0, "product_id": {product.id}}', "proposal_line_f3", ""),
+    ("P4_proposals_create_line", "proposals_create_line", '{"id": {proposal.id}, "desc": "Test line", "qty": 1, "subprice": 10.0, "fk_product": {product.id}}', "proposal_line", ""),
+    ("P4_proposals_create_line_f3", "proposals_create_line", '{"id": {proposal.id}, "desc": "F3 test line", "qty": 1, "subprice": 10.0, "fk_product": {product.id}}', "proposal_line_f3", ""),
     ("P4_proposals_get_contacts", "proposals_get_contacts", '{"id": {proposal.id}}', "last", ""),
     ("P4_proposals_add_contact", "proposals_add_contact", '{"id": {proposal.id}, "contactid": {contact.id}, "type": "CUSTOMER"}', "last", ""),
     ("P4_proposals_update_line", "proposals_update_line", '{"id": {proposal.id}, "lineid": {proposal_line.id}, "desc": "Updated line"}', "last", ""),
@@ -314,14 +317,14 @@ ALL_TESTS = [
     ("P4_orders_validate", "orders_validate", '{"id": {order.id}}', "last", ""),
     ("P4_orders_close", "orders_close", '{"id": {order.id}}', "last", ""),
     ("P4_orders_reopen", "orders_reopen", '{"id": {order.id}}', "last", ""),
-    ("P4_orders_setinvoiced", "orders_setinvoiced", '{"id": {order.id}}', "last", ""),
     ("P4_orders_create_from_proposal", "orders_create_from_proposal", '{"proposalid": {proposal.id}}', "order_from_proposal", ""),
     # Invoices
     ("P4_invoices_get_lines", "invoices_get_lines", '{"id": {invoice.id}}', "last", ""),
-    ("P4_invoices_create_line", "invoices_create_line", '{"id": {invoice.id}, "desc": "Test line", "qty": 1, "subprice": 10.0, "tva_tx": 20.0, "price_base_type": "HT", "product_id": {product.id}}', "invoice_line", ""),
+    ("P4_invoices_create_line", "invoices_create_line", '{"id": {invoice.id}, "desc": "Test line", "qty": 1, "subprice": 10.0, "tva_tx": 20.0, "price_base_type": "HT", "fk_product": {product.id}}', "invoice_line", ""),
     ("P4_invoices_get_contacts", "invoices_get_contacts", '{"id": {invoice.id}}', "last", ""),
     ("P4_invoices_get_payments", "invoices_get_payments", '{"id": {invoice.id}}', "last", ""),
     ("P4_invoices_create_from_order", "invoices_create_from_order", '{"orderid": {order.id}}', "invoice_from_order", ""),
+    ("P4_orders_setinvoiced", "orders_setinvoiced", '{"id": {order.id}}', "last", ""),
     ("P4_invoices_update_line", "invoices_update_line", '{"id": {invoice.id}, "lineid": {invoice_line.id}, "desc": "Updated line"}', "last", ""),
     ("P4_invoices_set_totals", "invoices_update", '{"id": {invoice.id}, "total_ht": 10.0, "total_tva": 2.0, "total_ttc": 12.0}', "last", ""),
     ("P4_invoices_validate", "invoices_validate", '{"id": {invoice.id}}', "last", ""),
@@ -360,12 +363,14 @@ ALL_TESTS = [
     ("P4_supplier_orders_receive", "supplier_orders_receive", '{"id": {supplier_order.id}, "lines": [{"id": {supplier_order_line.id}, "qty": 1, "warehouse": {warehouse.id}, "fk_product": {product.id}}]}', "last", ""),
     # Supplier Invoices
     ("P4_supplier_invoices_get_lines", "supplier_invoices_get_lines", '{"id": {supplier_invoice.id}}', "last", ""),
-    ("P4_supplier_invoices_create_line", "supplier_invoices_create_line", '{"id": {supplier_invoice.id}, "desc": "Test", "qty": 1, "subprice": 10.0}', "supplier_invoice_line", ""),
-    ("P4_supplier_invoices_update_line", "supplier_invoices_update_line", '{"id": {supplier_invoice.id}, "lineid": {supplier_invoice_line.id}, "desc": "Updated line"}', "last", ""),
+    ("P4_supplier_invoices_create_line", "supplier_invoices_create_line", '{"id": {supplier_invoice.id}, "description": "Test", "qty": 1, "pu_ht": 10.0}', "supplier_invoice_line", ""),
+    ("P4_supplier_invoices_update_line", "supplier_invoices_update_line", '{"id": {supplier_invoice.id}, "lineid": {supplier_invoice_line.id}, "description": "Updated line", "pu_ht": 12.0, "qty": 1}', "last", ""),
     ("P4_supplier_invoices_validate", "supplier_invoices_validate", '{"id": {supplier_invoice.id}}', "last", ""),
-    ("P4_supplier_invoices_settopaid", "supplier_invoices_settopaid", '{"id": {supplier_invoice.id}}', "last", ""),
     ("P4_supplier_invoices_get_payments", "supplier_invoices_get_payments", '{"id": {supplier_invoice.id}}', "last", ""),
-    ("P4_supplier_invoices_add_payment", "supplier_invoices_add_payment", '{"id": {supplier_invoice.id}, "datepaye": "{now}", "payment_mode_id": {payment_type_id.id}, "accountid": {bankaccount.id}, "amount": 100.0}', "last", ""),
+    ("P4_supplier_invoices_pay_create", "supplier_invoices_create", '{"socid": {thirdparty.id}, "ref": "PAY-{rid}", "ref_supplier": "RSP-{rid}", "date": "{now}", "total_ht": 10.0, "total_tva": 0.0, "total_ttc": 10.0}', "supplier_invoice_pay", ""),
+    ("P4_supplier_invoices_pay_create_line", "supplier_invoices_create_line", '{"id": {supplier_invoice_pay.id}, "description": "Pay line", "qty": 1, "pu_ht": 10.0}', "supplier_invoice_pay_line", ""),
+    ("P4_supplier_invoices_add_payment", "supplier_invoices_add_payment", '{"id": {supplier_invoice_pay.id}, "datepaye": "{now}", "payment_mode_id": {payment_type_id.id}, "accountid": {bankaccount.id}, "amount": 0.0}', "last", ""),
+    ("P4_supplier_invoices_settopaid", "supplier_invoices_settopaid", '{"id": {supplier_invoice.id}}', "last", ""),
     # Contracts
     ("P4_contracts_get_lines", "contracts_get_lines", '{"id": {contract.id}}', "last", ""),
     ("P4_contracts_create_line", "contracts_create_line", '{"id": {contract.id}, "desc": "Test contract line"}', "contract_line", ""),
@@ -386,16 +391,16 @@ ALL_TESTS = [
     ("P4_projects_get_contacts", "projects_get_contacts", '{"id": {project.id}}', "last", ""),
     # Tasks
     ("P4_tasks_get_timespent", "tasks_get_timespent", '{"id": {task.id}}', "last", ""),
-    ("P4_tasks_add_timespent", "tasks_add_timespent", '{"id": {task.id}, "date": "{dtfmt}", "duration": 3600, "note": "Test entry", "user_id": {user.id}, "billable": true}', "timespent", ""),
-    ("P4_tasks_update_timespent", "tasks_update_timespent", '{"id": {task.id}, "timespent_id": {timespent.id}, "date": "{dtfmt}", "duration": 3600, "note": "Updated timespent"}', "last", ""),
+    ("P4_tasks_add_timespent", "tasks_add_timespent", '{"id": {task.id}, "date": "{now}", "duration": 3600, "note_text": "Test entry", "user_id": {user.id}, "billable": true}', "timespent", ""),
+    ("P4_tasks_update_timespent", "tasks_update_timespent", '{"id": {task.id}, "timespent_id": {timespent.id}, "date": "{now}", "duration": 3600, "note_text": "Updated timespent"}', "last", ""),
     ("P4_tasks_delete_timespent", "tasks_delete_timespent", '{"id": {task.id}, "timespent_id": {timespent.id}}', "last", ""),
     ("P4_tasks_get_contacts", "tasks_get_contacts", '{"id": {task.id}}', "last", ""),
     # Shipments
     ("P4_shipments_close", "shipments_close", '{"id": {shipment.id}}', "last", ""),
     ("P4_shipments_validate", "shipments_validate", '{"id": {shipment.id}}', "last", ""),
     # Receptions
-    ("P4_receptions_close", "receptions_close", '{"id": {reception.id}}', "last", ""),
     ("P4_receptions_validate", "receptions_validate", '{"id": {reception.id}}', "last", ""),
+    ("P4_receptions_close", "receptions_close", '{"id": {reception.id}}', "last", ""),
     # Interventions
     ("P4_interventions_create_line", "interventions_create_line", '{"id": {intervention.id}, "description": "Test intervention line", "duration": 60, "date": "{now}", "product_id": {product.id}, "qty": 1}', "intervention_line", ""),
     ("P4_interventions_get_lines", "interventions_get_lines", '{"id": {intervention.id}}', "last", ""),
@@ -418,10 +423,11 @@ ALL_TESTS = [
     ("P4_holidays_validate", "holidays_validate", '{"id": {holiday.id}}', "last", ""),
     ("P4_holidays_approve", "holidays_approve", '{"id": {holiday.id}}', "last", ""),
     ("P4_holidays_cancel", "holidays_cancel", '{"id": {holiday.id}}', "last", ""),
-    ("P4_holidays_refuse", "holidays_refuse", '{"id": {holiday.id}, "detail_refuse": "Test refusal"}', "last", ""),
+    ("P4_holidays_validate2", "holidays_validate", '{"id": {holiday2.id}}', "last", ""),
+    ("P4_holidays_refuse", "holidays_refuse", '{"id": {holiday2.id}, "detail_refuse": "Test refusal"}', "last", ""),
     # Categories
-    ("P4_categories_link_thirdparty", "categories_link_object_by_id", '{"id": {category.id}, "type": "customer", "object_id": {thirdparty.id}}', "last", ""),
-    ("P4_categories_link_contact", "categories_link_object_by_id", '{"id": {category.id}, "type": "contact", "object_id": {contact.id}}', "last", ""),
+    ("P4_categories_link_thirdparty", "categories_link_object_by_id", '{"id": {category_customer.id}, "type": "customer", "object_id": {thirdparty.id}}', "last", ""),
+    ("P4_categories_link_contact", "categories_link_object_by_id", '{"id": {category_contact.id}, "type": "contact", "object_id": {contact.id}}', "last", ""),
     ("P4_categories_get_for_object", "categories_get_for_object", '{"type": "product", "id": {product.id}}', "last", ""),
     ("P4_categories_link_object_by_id", "categories_link_object_by_id", '{"id": {category.id}, "type": "product", "object_id": {product.id}}', "last", ""),
     ("P4_categories_link_object_by_ref", "categories_link_object_by_ref", '{"id": {category.id}, "type": "product", "object_ref": "{product.ref}"}', "last", ""),
@@ -582,10 +588,13 @@ ALL_TESTS = [
     ("C5 verify_delete_multi_currencies", "multi_currencies_get", '{"id": {multi_currency.id}}', "last", "error"),
     ("C4 delete_mailings", "mailings_delete", '{"id": {mailing.id}}', "last", ""),
     ("C5 verify_delete_mailings", "mailings_get", '{"id": {mailing.id}}', "last", "error"),
+    ("C4 delete_categories_customer", "categories_delete", '{"id": {category_customer.id}}', "last", ""),
+    ("C4 delete_categories_contact", "categories_delete", '{"id": {category_contact.id}}', "last", ""),
     ("C4 delete_categories", "categories_delete", '{"id": {category.id}}', "last", ""),
     ("C5 verify_delete_categories", "categories_get", '{"id": {category.id}}', "last", "error"),
     ("C4 delete_agenda_events", "agenda_events_delete", '{"id": {agenda_event.id}}', "last", ""),
     ("C5 verify_delete_agenda_events", "agenda_events_get", '{"id": {agenda_event.id}}', "last", "error"),
+    ("C4 delete_holidays2", "holidays_delete", '{"id": {holiday2.id}}', "last", ""),
     ("C4 delete_holidays", "holidays_delete", '{"id": {holiday.id}}', "last", ""),
     ("C5 verify_delete_holidays", "holidays_get", '{"id": {holiday.id}}', "last", "error"),
     ("C4 delete_expense_reports", "expense_reports_delete", '{"id": {expense_report.id}}', "last", ""),
@@ -610,6 +619,8 @@ ALL_TESTS = [
     ("C5 verify_delete_contracts", "contracts_get", '{"id": {contract.id}}', "last", "error"),
     ("C4 delete_supplier_proposals", "supplier_proposals_delete", '{"id": {supplier_proposal.id}}', "last", ""),
     ("C5 verify_delete_supplier_proposals", "supplier_proposals_get", '{"id": {supplier_proposal.id}}', "last", "error"),
+    ("C4 reset_supplier_invoice_status", "supplier_invoices_update", '{"id": {supplier_invoice.id}, "status": 0}', "last", ""),
+    ("C4 delete_supplier_invoice_pay", "supplier_invoices_delete", '{"id": {supplier_invoice_pay.id}}', "last", ""),
     ("C4 delete_supplier_invoices", "supplier_invoices_delete", '{"id": {supplier_invoice.id}}', "last", ""),
     ("C5 verify_delete_supplier_invoices", "supplier_invoices_get", '{"id": {supplier_invoice.id}}', "last", "error"),
     ("C4 delete_supplier_orders", "supplier_orders_delete", '{"id": {supplier_order.id}}', "last", ""),
@@ -633,6 +644,7 @@ ALL_TESTS = [
     ("C5 verify_delete_proposals", "proposals_get", '{"id": {proposal.id}}', "last", "error"),
     ("C4 delete_productlots", "productlots_delete", '{"id": {productlot.id}}', "last", ""),
     ("C5 verify_delete_productlots", "productlots_get", '{"id": {productlot.id}}', "last", "error"),
+    ("C4 delete_bankaccount2", "bankaccounts_delete", '{"id": {bankaccount2.id}}', "last", ""),
     ("C4 delete_bankaccounts", "bankaccounts_delete", '{"id": {bankaccount.id}}', "last", ""),
     ("C5 verify_delete_bankaccounts", "bankaccounts_get", '{"id": {bankaccount.id}}', "last", "error"),
     ("C4 delete_warehouses", "warehouses_delete", '{"id": {warehouse.id}}', "last", ""),
@@ -654,6 +666,43 @@ ALL_TESTS = [
     ("C6 delete_nonexistent_warehouse", "warehouses_delete", '{"id": 99999999}', "last", "error"),
     ("C6 missing_params_products_create", "products_create", '{}', "last", "error"),
 ]
+
+# Phase 5: Leak Detection
+LEAK_SCAN = [
+    ("thirdparties", "thirdparties_list", "{}"),
+    ("contacts", "contacts_list", "{}"),
+    ("products", "products_list", "{}"),
+    ("warehouses", "warehouses_list", "{}"),
+    ("bankaccounts", "bankaccounts_list", "{}"),
+    ("productlots", "productlots_list", "{}"),
+    ("proposals", "proposals_list", "{}"),
+    ("orders", "orders_list", "{}"),
+    ("invoices", "invoices_list", "{}"),
+    ("payments", "payments_list", "{}"),
+    ("supplier_orders", "supplier_orders_list", "{}"),
+    ("supplier_invoices", "supplier_invoices_list", "{}"),
+    ("supplier_proposals", "supplier_proposals_list", "{}"),
+    ("contracts", "contracts_list", "{}"),
+    ("boms", "boms_list", "{}"),
+    ("mos", "mos_list", "{}"),
+    ("projects", "projects_list", "{}"),
+    ("tasks", "tasks_list", "{}"),
+    ("shipments", "shipments_list", "{}"),
+    ("receptions", "receptions_list", "{}"),
+    ("interventions", "interventions_list", "{}"),
+    ("expense_reports", "expense_reports_list", "{}"),
+    ("holidays", "holidays_list", "{}"),
+    ("agenda_events", "agenda_events_list", '{"sqlfilters": "(t.code:=:\'AC_OTH\')"}'),
+    ("categories", "categories_list", "{}"),
+    ("mailings", "mailings_list", "{}"),
+    ("multi_currencies", "multi_currencies_list", "{}"),
+    ("tickets", "tickets_list", "{}"),
+    ("workstations", "workstations_list", "{}"),
+    ("users", "users_list", "{}"),
+    ("groups", "users_list_groups", "{}"),
+    ("object_links", "object_links_get_by_values", '{"fk_source": {proposal.id}, "sourcetype": "propal", "fk_target": {order.id}, "targettype": "commande"}'),
+]
+
 
 async def main():
     print(f"# Test Report — Dolibarr MCP Server\n**Run ID**: {rid}\n")
@@ -685,8 +734,73 @@ async def main():
             print(f"  {('FAIL', 'PASS')[is_pass]} {label}", file=sys.stderr)
             for k, v in parsed.items():
                 store[prefix + "." + k] = str(v)
+        for label, tool, params_json in LEAK_SCAN:
+            params_str = params_json
+            combined = {"rid": rid, "now": now()}
+            combined.update(store)
+            for k, v in combined.items():
+                params_str = params_str.replace("{" + k + "}", str(v))
+            params_str = re.sub(r'\{[a-zA-Z_][a-zA-Z0-9_.]*\}', 'null', params_str)
+            params = json.loads(params_str)
+            payload = {"jsonrpc": "2.0", "id": 0, "method": "tools/call", "params": {"name": tool, "arguments": params}}
+            resp = await client.post(MCP_URL, headers=_hdr, json=payload)
+            resp.raise_for_status()
+            data = resp.json()["result"]
+            text = data["content"][0]["text"]
+            leaked = ("t" + rid) in text
+            results.append({"label": f"Leak scan {label}", "tool": tool, "status": "FAILED" if leaked else "PASSED", "text": text})
+            print(f"  {('FAIL', 'PASS')[not leaked]} Leak scan {label}", file=sys.stderr)
+        _pub_origin = (os.environ.get("DOLIBARR_PUBLIC_URL") or os.environ.get("DOLIBARR_BASE_URL") or "").rstrip("/")
+        _internal = (os.environ.get("DOLIBARR_BASE_URL") or "").rstrip("/")
+        _probe_url = (_internal or _pub_origin) + "/public-url-probe"
+        _expected_url = _pub_origin + "/public-url-probe"
+        _lookalike = (_internal or _pub_origin) + ".evil.example/lookalike-probe"
+        _pub_detail = ""
+        _pub_ok = False
+        _pub_id = ""
+        _look_id = ""
+        _cleanup_errors = []
+        async def _raw_call(tool, arguments):
+            _p = {"jsonrpc": "2.0", "id": 0, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+            _r = await client.post(MCP_URL, headers=_hdr, json=_p)
+            _r.raise_for_status()
+            _d = _r.json()["result"]
+            _t = _d["content"][0]["text"]
+            return _d, [json.loads, lambda x: {"_raw": x}][bool(_d.get("isError"))](_t)
+        try:
+            _created, _cd = await _raw_call("thirdparties_create", {"name": f"t{rid}-PUBURL", "client": "yes", "fournisseur": "yes", "url": _probe_url})
+            _pub_id = str(_cd.get("id") or "")
+            _got, _gd = await _raw_call("thirdparties_get", {"id": int(float(_pub_id)) if _pub_id else 0, "include_all_fields": True})
+            _actual = str(_gd.get("url") or "")
+            _url_ok = bool(_pub_origin) and _actual == _expected_url and (_pub_origin == _internal or _internal not in _actual)
+            _lcreated, _lcd = await _raw_call("thirdparties_create", {"name": f"t{rid}-PUBLOOK", "client": "yes", "fournisseur": "yes", "note_private": _lookalike})
+            _look_id = str(_lcd.get("id") or "")
+            _lgot, _lgd = await _raw_call("thirdparties_get", {"id": int(float(_look_id)) if _look_id else 0, "include_all_fields": True})
+            _actual2 = str(_lgd.get("note_private") or "")
+            _look_ok = _actual2 == _lookalike
+            _pub_ok = _url_ok and _look_ok
+            _pub_detail = f"expected={_expected_url!r} actual={_actual!r} lookalike_expected={_lookalike!r} lookalike_actual={_actual2!r}"
+        except Exception as _exc:
+            _pub_detail = f"{type(_exc).__name__}: {_exc}"
+        finally:
+            for _clean_id in (_pub_id, _look_id):
+                if _clean_id:
+                    try:
+                        _del_data, _del_detail = await _raw_call("thirdparties_delete", {"id": int(float(_clean_id))})
+                        if bool(_del_data.get("isError")):
+                            _cleanup_errors.append(f"delete {_clean_id}: {_del_detail!r}")
+                    except Exception as _clean_exc:
+                        _cleanup_errors.append(f"delete {_clean_id}: {type(_clean_exc).__name__}: {_clean_exc}")
+        if _cleanup_errors:
+            _pub_ok = False
+            _pub_detail = f"{_pub_detail}; cleanup_failed={_cleanup_errors!r}"
+            print(f"  FAIL P7 cleanup: {_cleanup_errors!r}", file=sys.stderr)
+        results.append({"label": "P7 public_url rewritten field and lookalike", "tool": "thirdparties_get", "status": "PASSED" if _pub_ok else "FAILED", "text": _pub_detail})
+        print(f"  {('FAIL', 'PASS')[_pub_ok]} P7 public_url rewritten field and lookalike", file=sys.stderr)
         passed = sum(r["status"] == "PASSED" for r in results)
-        print(f"\n**Total:** {len(results)} | **PASSED:** {passed} | **FAILED:** {len(results)-passed}")
+        failed = len(results) - passed
+        print(f"\n**Total:** {len(results)} | **PASSED:** {passed} | **FAILED:** {failed}")
+        sys.exit(1 if failed else 0)
 
 __import__("asyncio").run(main())
 
