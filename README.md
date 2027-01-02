@@ -72,10 +72,9 @@ The MCP server serves at `http://dolibarr-mcp:80/mcp`
 ## ⚠️ Important Notes
 
 - **📋 `include_all_fields`** — The `include_all_fields` parameter (available
-  on all record `get_*` and `list_*` tools; fixed reference endpoints and
-  documented non-record helpers excepted) controls whether all available fields
-  are included in responses. Defaults to `False` for performance; set to
-  `True` only when additional fields are needed.
+  on all projectable `get_*` and `list_*` tools) controls whether all available
+  fields are included in responses. Defaults to `False` for performance; set
+  to `True` only when additional fields are needed.
 - **🔒 `ALLOW_ALL_AGGREGATE`** — Controls whether aggregate listing tools
   respect the `include_all_fields` parameter. When set to `false` (default),
   all aggregate list operations silently return only default fields regardless
@@ -83,9 +82,6 @@ The MCP server serves at `http://dolibarr-mcp:80/mcp`
 - **⚡ TOON Compression** — All bulk list responses are automatically
   compressed using TOON (Token-Optimized Object Notation) to reduce token
   consumption by 30-60%.
-- **🕒 Timestamps** — The backend stack timezone is UTC; naive backend
-  timestamps are normalized as UTC and returned as ISO 8601 with an explicit
-  offset.
 - **📝 Required Fields & Defaults** — Each `create_*` tool requires specific
   key fields (e.g. `name` for third parties). All other fields default to
   empty strings or reasonable values. The owner/user assignment field is

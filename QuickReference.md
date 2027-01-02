@@ -21,7 +21,9 @@ Fast, secret-free operational notes for maintaining and sandboxing this server.
 - **Dates:** ISO 8601 datetimes require an explicit offset (e.g.
   `2026-06-22T15:00:00-04:00`); naive datetimes are rejected. Date-only
   parameters accept `YYYY-MM-DD`. Backend storage uses UTC
-  `YYYY-MM-DD HH:MM:SS`.
+  `YYYY-MM-DD HH:MM:SS`. The backend stack timezone is UTC; naive backend
+  timestamps are normalized as UTC and returned as ISO 8601 with an explicit
+  offset.
 - **Public URL:** `DOLIBARR_PUBLIC_URL` defaults to `DOLIBARR_BASE_URL`; emitted
   URLs use the public origin and `status_get` reports the effective origin.
 - **Dolibarr quirks:** Dolibarr `ref`/`ref_supplier` uniqueness is enforced per

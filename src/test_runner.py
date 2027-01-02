@@ -759,6 +759,7 @@ async def main():
         _pub_ok = False
         _pub_id = ""
         _look_id = ""
+        _cleanup_errors = []
         async def _raw_call(tool, arguments):
             _p = {"jsonrpc": "2.0", "id": 0, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
             _r = await client.post(MCP_URL, headers=_hdr, json=_p)
@@ -785,9 +786,15 @@ async def main():
             for _clean_id in (_pub_id, _look_id):
                 if _clean_id:
                     try:
-                        await _raw_call("thirdparties_delete", {"id": int(float(_clean_id))})
-                    except Exception:
-                        pass
+                        _del_data, _del_detail = await _raw_call("thirdparties_delete", {"id": int(float(_clean_id))})
+                        if bool(_del_data.get("isError")):
+                            _cleanup_errors.append(f"delete {_clean_id}: {_del_detail!r}")
+                    except Exception as _clean_exc:
+                        _cleanup_errors.append(f"delete {_clean_id}: {type(_clean_exc).__name__}: {_clean_exc}")
+        if _cleanup_errors:
+            _pub_ok = False
+            _pub_detail = f"{_pub_detail}; cleanup_failed={_cleanup_errors!r}"
+            print(f"  FAIL P7 cleanup: {_cleanup_errors!r}", file=sys.stderr)
         results.append({"label": "P7 public_url rewritten field and lookalike", "tool": "thirdparties_get", "status": "PASSED" if _pub_ok else "FAILED", "text": _pub_detail})
         print(f"  {('FAIL', 'PASS')[_pub_ok]} P7 public_url rewritten field and lookalike", file=sys.stderr)
         passed = sum(r["status"] == "PASSED" for r in results)
