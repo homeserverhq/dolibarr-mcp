@@ -12,26 +12,13 @@ DATETIME_HINT = "ISO 8601 format (2026-06-22T15:00:00-04:00)."
 DATE_HINT = "ISO 8601 date format (2026-06-22)."
 ACCESS_LEVELS = {"basic", "primary", "advanced"}
 REFERENCE_OR_HELPER_NO_INCLUDE = {
-    "documents_list_types", "categories_get_types", "payment_types_list",
-    "expense_types_list", "holiday_types_list", "status_get",
-    "products_get_stock", "bankaccounts_get_balance", "invoices_get_discount",
-    "products_get_subproducts", "categories_get_for_object",
-    "thirdparties_get_outstanding_proposals", "thirdparties_get_outstanding_orders",
-    "thirdparties_get_outstanding_invoices", "thirdparties_get_representatives",
-    "thirdparties_get_categories", "contacts_get_categories",
-    "products_get_categories", "products_get_contacts", "proposals_get_lines",
-    "proposals_get_contacts", "orders_get_lines", "orders_get_contacts",
-    "orders_get_shipments", "invoices_get_lines", "invoices_get_payments",
-    "invoices_get_contacts", "bankaccounts_get_lines", "bankaccounts_get_line",
-    "supplier_orders_get_contacts", "supplier_invoices_get_lines",
-    "supplier_invoices_get_payments", "contracts_get_lines",
-    "boms_get_lines", "projects_get_tasks", "projects_get_timespent",
-    "projects_get_contacts", "tasks_get_timespent", "tasks_get_contacts",
-    "interventions_get_lines", "interventions_get_contacts",
-    "expense_reports_get_lines", "multi_currencies_get_rates",
-    "users_get_info", "users_get_group", "users_get_user_groups",
-    "users_list_groups", "object_links_get", "object_links_get_by_values",
-    "workstations_get", "categories_get_types",
+    "status_get",
+    "documents_list_types",
+    "categories_get_types",
+    "payment_types_list",
+    "expense_types_list",
+    "holiday_types_list",
+    "bankaccounts_get_balance",
 }
 
 
@@ -56,6 +43,8 @@ def schema_metadata(sc: Scenario) -> None:
     missing_param_desc = []
     nested_params = []
     bad_inc = []
+    missing_flag = []
+    bad_mut_expose = []
     bad_annotations = []
     bad_tags = []
     bad_delete = []
@@ -87,13 +76,18 @@ def schema_metadata(sc: Scenario) -> None:
                 and spec["items"].get("type") == "object"
             ):
                 nested_params.append(f"{name}.{pname}")
+        ann = tool.get("annotations") or {}
+        read_only = ann.get("readOnlyHint") is True
         if "include_all_fields" in props:
             spec = props["include_all_fields"]
             if spec.get("description") != INCLUDE_DOC:
                 bad_inc.append(f"{name}:{spec.get('description')!r}")
             if spec.get("type") != "boolean" or spec.get("default") is not False:
                 bad_inc.append(f"{name}:type/default")
-        ann = tool.get("annotations") or {}
+            if not read_only:
+                bad_mut_expose.append(name)
+        if read_only and name not in REFERENCE_OR_HELPER_NO_INCLUDE and "include_all_fields" not in props:
+            missing_flag.append(name)
         required_ann = ("title", "readOnlyHint", "destructiveHint",
                         "idempotentHint", "openWorldHint")
         if any(k not in ann for k in required_ann):
@@ -126,25 +120,18 @@ def schema_metadata(sc: Scenario) -> None:
             if "ISO 8601" in pdesc:
                 if not (pdesc.startswith(DATETIME_HINT) or pdesc.startswith(DATE_HINT)):
                     bad_hints.append(f"{name}.{pname}:{pdesc[:80]!r}")
-        # Record-GET coverage: single-record get tools should expose the flag
-        # unless explicitly documented as a non-record/reference helper.
-        if (
-            (name.endswith("_get") or "_get_by_login" in name or "_get_by_email" in name)
-            and "id" in props
-            and name not in REFERENCE_OR_HELPER_NO_INCLUDE
-            and "include_all_fields" not in props
-        ):
-            bad_update.append(f"{name}:record GET missing include_all_fields")
 
     checks = [
         ("descriptions present", missing_desc),
         ("parameter descriptions present", missing_param_desc),
         ("include_all_fields exact schema description", bad_inc),
+        ("read-only tools expose include_all_fields", missing_flag),
+        ("mutating tools do not expose include_all_fields", bad_mut_expose),
         ("annotations complete", bad_annotations),
         ("tags valid", bad_tags),
         ("delete destructive/non-idempotent hints", bad_delete),
         ("create idempotent false", bad_create),
-        ("record GET flag / update targets", bad_update),
+        ("update targets", bad_update),
         ("list pagination fields", bad_list),
         ("canonical date hints", bad_hints),
         ("read-only non-destructive", bad_destructive),

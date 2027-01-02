@@ -817,12 +817,19 @@ def _register_owned(sc: Scenario, prefix: str, tool: str, args: dict,
         if cleanup_tool == "supplier_invoices_delete":
             def cleanup_invoice(cid=new_id):
                 try:
-                    sc.run.client.call("supplier_invoices_update", {
+                    sc.guarded_cleanup_call("supplier_invoices_update", {
                         "id": cid, "status": 0,
                     })
-                except Exception:
-                    pass
-                call = sc.run.client.call("supplier_invoices_delete", {"id": cid})
+                except AuditError as exc:
+                    sc._record("cleanup supplier_invoices_update",
+                               "supplier_invoices_update", "FAIL", str(exc))
+                try:
+                    call = sc.guarded_cleanup_call(
+                        "supplier_invoices_delete", {"id": cid})
+                except AuditError as exc:
+                    sc._record("cleanup supplier_invoices_delete",
+                               "supplier_invoices_delete", "FAIL", str(exc))
+                    return
                 if call.is_error and "not found" not in call.error.lower() and "404" not in call.error:
                     sc._record(f"cleanup supplier_invoices_delete", "supplier_invoices_delete", "FAIL", call.error)
             sc.cleanup_fn(cleanup_invoice)
@@ -830,8 +837,18 @@ def _register_owned(sc: Scenario, prefix: str, tool: str, args: dict,
             placeholder = str(fields.get("_placeholder_invoice_id"))
             sc.own_ref("invoice", "", placeholder)
             def cleanup_payment(pid=new_id, inv=placeholder):
-                sc.run.client.call("payments_delete", {"id": int(float(pid))})
-                sc.run.client.call("invoices_delete", {"id": int(float(inv))})
+                try:
+                    sc.guarded_cleanup_call(
+                        "payments_delete", {"id": int(float(pid))})
+                except AuditError as exc:
+                    sc._record("cleanup payments_delete", "payments_delete",
+                               "FAIL", str(exc))
+                try:
+                    sc.guarded_cleanup_call(
+                        "invoices_delete", {"id": int(float(inv))})
+                except AuditError as exc:
+                    sc._record("cleanup invoices_delete", "invoices_delete",
+                               "FAIL", str(exc))
             sc.cleanup_fn(cleanup_payment)
         else:
             sc.cleanup(cleanup_tool, cleanup_args)
@@ -854,12 +871,31 @@ def _kind_for_tool(tool: str) -> str | None:
     return None
 
 
+_MUTATION_GATE_KINDS = {
+    "contracts_activate_line": "line",
+    "invoices_add_payment": "payment_line",
+    "supplier_invoices_add_payment": "payment_line",
+    "supplier_orders_receive": "supplier_order",
+}
+_MUTATION_GATE_NO_RECORD = {
+    "tasks_add_timespent": "wraps response as id/success only; no projectable record fields",
+    "payments_create": "wraps response as id/_placeholder_invoice_id only; no projectable record fields",
+}
+
+
 def _check_mutation_gate(sc: Scenario, tool: str, fields: dict,
                          seen: set[str]) -> None:
+    if not sc.run.is_mutating_tool(tool):
+        return
+    if tool in seen:
+        return
+    seen.add(tool)
     if "_update" in tool:
         kind = _kind_for_tool(tool)
         expected = EXPECTED_COMMON_FIELDS.get(kind or "")
         if not expected:
+            sc.skip(f"mutation gate {tool}", tool,
+                    "update response has no projectable record fields")
             return
         flag = aggregate_flag()
         keys = set(fields)
@@ -880,12 +916,38 @@ def _check_mutation_gate(sc: Scenario, tool: str, fields: dict,
                 sc.skip(f"mutation gate {tool}", tool,
                         "update response has no projectable extra fields")
         return
-    if tool in seen:
+    if tool in _MUTATION_GATE_NO_RECORD:
+        sc.skip(f"mutation gate {tool}", tool,
+                _MUTATION_GATE_NO_RECORD[tool])
+        return
+    kind = _MUTATION_GATE_KINDS.get(tool)
+    expected = EXPECTED_COMMON_FIELDS.get(kind or "")
+    if expected:
+        flag = aggregate_flag()
+        keys = set(fields)
+        if not flag:
+            extra = sorted(keys - expected)
+            sc.run.record(
+                "coverage", "all_tools", f"mutation gate {tool}", tool,
+                "PASS" if not extra else "FAIL",
+                "default projection within common fields" if not extra
+                else f"ALLOW_ALL_AGGREGATE=false but response leaked fields {extra}",
+            )
+        else:
+            extra = sorted(keys - expected)
+            if extra:
+                sc.run.record("coverage", "all_tools", f"mutation gate {tool}",
+                              tool, "PASS", f"full response fields {len(extra)}")
+            else:
+                sc.skip(f"mutation gate {tool}", tool,
+                        "mutator response has no projectable extra fields")
         return
     if "_create" in tool:
-        seen.add(tool)
         sc.skip(f"mutation gate {tool}", tool,
                 "create response returns id only; no projectable fields")
+        return
+    sc.skip(f"mutation gate {tool}", tool,
+            "mutator response is a status/confirmation payload; no projectable record fields")
 
 
 ALL_TOOL_NAMES = tuple(sorted({

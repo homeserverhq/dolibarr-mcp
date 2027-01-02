@@ -159,6 +159,7 @@ class DolibarrAdapter:
         error = ""
         try:
             if resource == "object_links":
+                entry["unscanned"] = True
                 return entry, {}
             payload = self._get(path, params={"limit": 1000}, allow_404=True)
             for item in self._list_from(payload):
@@ -192,6 +193,7 @@ class DolibarrAdapter:
                 "ids": entry["ids"],
                 "titles": entry["titles"],
                 "count": len(entry["ids"]),
+                "unscanned": bool(entry.get("unscanned")),
             }
             if error:
                 errors[error["resource"]] = error["error"]
@@ -409,6 +411,8 @@ class DolibarrAdapter:
         count_diffs: dict[str, dict[str, int]] = {}
         missing_pre_existing: dict[str, list[str]] = {}
         for name, after_entry in after.items():
+            if after_entry.get("unscanned"):
+                continue
             matches = [
                 key for key, text in after_entry.get("titles", {}).items()
                 if prefix in str(text)
@@ -446,9 +450,10 @@ class DolibarrAdapter:
                 ),
                 "object_links": (
                     "Dolibarr /objectlinks requires scoped fk_source/sourcetype/"
-                    "fk_target/targettype parameters and has no global list route; "
-                    "fixtures are removed via object_links_delete and verified by "
-                    "the cleanup call."
+                    "fk_target/targettype parameters and has no global list route, "
+                    "so residue cannot be scanned directly and is recorded as a "
+                    "reasoned SKIP rather than a PASS; fixtures are removed via "
+                    "object_links_delete and verified by the cleanup call."
                 ),
             },
         }

@@ -86,11 +86,13 @@ def coverage(run: Run, live_tools: set[str]) -> dict[str, Any]:
     nested = nested_parameters(run.client.tools())
     skipped = set(run.skipped_tools)
     called_effective = run.tools_called | skipped
+    check_skips = sum(1 for result in run.results if result.status == "SKIP")
     return {
         "live": len(live_tools),
         "declared": len(run.declared_tools),
         "called": len(run.tools_called),
         "skipped": len(skipped),
+        "check_skips": check_skips,
         "missing_contracts": sorted(live_tools - run.declared_tools),
         "unknown_contract_tools": sorted(run.declared_tools - live_tools),
         "uncalled": sorted(run.declared_tools - called_effective),
@@ -205,6 +207,7 @@ def write_markdown(run: Run, live_tools: set[str], path: str,
     lines.append(f"- Declared by contracts: **{cov['declared']}**")
     lines.append(f"- Called in this run: **{cov['called']}**")
     lines.append(f"- Explicitly skipped tools: **{cov['skipped']}**")
+    lines.append(f"- Check-level skips: **{cov['check_skips']}**")
     lines.append(f"- Tools with no contract: **{len(cov['missing_contracts'])}**")
     lines.append(f"- Nested object parameters: **{cov['nested_parameter_count']}**")
     lines.append(f"- Nested parameters never exercised: **{len(cov['unexercised_nested'])}**")

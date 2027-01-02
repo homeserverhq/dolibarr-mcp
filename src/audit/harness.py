@@ -526,6 +526,12 @@ class Scenario:
     def cleanup_fn(self, fn: Callable[[], Any]) -> None:
         self.cleanup_fns.append(fn)
 
+    def guarded_cleanup_call(self, tool: str, args: dict[str, Any]) -> ToolCall:
+        self._guard(tool, args)
+        call = self.run.client.call(tool, args)
+        self.run.tools_called.add(tool)
+        return call
+
     def _run_cleanups(self) -> None:
         for fn in reversed(self.cleanup_fns):
             try:
@@ -535,6 +541,12 @@ class Scenario:
                              f"{type(exc).__name__}: {exc}")
         for tool, args in reversed(self.cleanups):
             try:
+                try:
+                    self._guard(tool, args)
+                except AuditError as exc:
+                    self._record(f"cleanup {tool}", tool, "FAIL",
+                                 f"guard refused cleanup: {exc}", 0.0, args)
+                    continue
                 call = self.run.client.call(tool, args)
                 self.run.tools_called.add(tool)
                 if call.is_error:
@@ -909,7 +921,8 @@ class Scenario:
         self._record(label, tool, "FAIL",
                      "guard failed to refuse foreign target", 0.0, args)
 
-    def skip(self, label: str, tool: str, reason: str) -> None:
-        if tool:
+    def skip(self, label: str, tool: str, reason: str,
+             tool_skip: bool = False) -> None:
+        if tool_skip and tool:
             self.run.skipped_tools[tool] = reason
         self._record(label, tool, "SKIP", reason)

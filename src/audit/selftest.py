@@ -316,7 +316,10 @@ def check_residue_reporting() -> None:
                     "thirdparties": [],
                     "stockmovements": [],
                 },
-                "side_effects": {"stockmovements": "no delete endpoint"},
+                "side_effects": {
+                    "stockmovements": "no delete endpoint",
+                    "object_links": "no global list route; reasoned SKIP",
+                },
             }
 
     run = Run({}, None)
@@ -327,6 +330,11 @@ def check_residue_reporting() -> None:
     assert ("thirdparties pre-existing records preserved", "PASS") in by_label
     assert ("stockmovements count unchanged", "SKIP") in by_label
     assert ("stockmovements fixtures removed", "SKIP") in by_label
+    assert ("object_links documented side effect", "SKIP") in by_label
+    assert not any(
+        r.label == "object_links fixtures removed" and r.status == "PASS"
+        for r in run.results
+    ), run.results
 
 
 def main() -> int:

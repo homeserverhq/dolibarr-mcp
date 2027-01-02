@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 from ..expect import as_dict, first_id, require
 from ..harness import Scenario, scenario
@@ -51,6 +52,22 @@ def guard_live_probe(sc: Scenario) -> None:
     sc.own_ref("product", "", prod_id)
     sc.cleanup("products_delete", {"id": prod_id})
 
+    proposal_call = sc.call("guard proposal", "proposals_create", {
+        "socid": int(tp_id),
+        "date": time.strftime('%Y-%m-%dT%H:%M:%S+00:00'),
+    })
+    proposal_id = first_id(proposal_call)
+    sc.own_ref("proposal", "", proposal_id)
+    sc.cleanup("proposals_delete", {"id": proposal_id})
+    line_call = sc.call("guard proposal line", "proposals_create_line", {
+        "id": int(proposal_id),
+        "desc": "guard line",
+        "qty": 1,
+        "subprice": 1.0,
+    })
+    line_id = first_id(line_call)
+    sc.own_ref("line", f"proposal:{proposal_id}", line_id)
+
     if adapter is not None and before_count is not None:
         try:
             after_count = adapter.live_count("thirdparties")
@@ -82,15 +99,13 @@ def guard_live_probe(sc: Scenario) -> None:
     })
     # Container scoping: a line id owned under one container must not authorize
     # the same numeric line id in another parent container.
-    line_value = "910001"
-    sc.own_ref("line", "proposal:1", line_value)
-    sc.run.observe_shape("line", line_value)
+    sc.run.observe_shape("line", line_id)
     sc.refuse("cross-container line collision refused", "orders_update_line", {
-        "id": tp_id, "lineid": line_value, "desc": "foreign-line",
+        "id": tp_id, "lineid": line_id, "desc": "foreign-line",
     })
     _expect_guard_pass(sc, "owned container line allowed", "proposals_update_line", {
-        "id": "1", "lineid": line_value, "desc": "owned-line",
-    }) if False else None
+        "id": proposal_id, "lineid": line_id, "desc": "owned-line",
+    })
     # Link-field metadata mapping by both title and field ID, numeric scalar
     # classification for foreign IDs.
     container = f"thirdparty:{tp_id}"

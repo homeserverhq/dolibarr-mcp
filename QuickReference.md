@@ -14,9 +14,10 @@ Fast, secret-free operational notes for maintaining and sandboxing this server.
 - **Tools:** 301 MCP tools in `src/main.py`; projection is applied post-response
   in `src/client.py` using `COMMON_FIELDS` and `_project()`.
 - **Gates:** aggregate lists use `include_all_fields if ALLOW_ALL_AGGREGATE else
-  False`; create/update tools hardcode `include_all_fields=ALLOW_ALL_AGGREGATE`
-  and do not expose the parameter. `include_all_fields` docstring/schema text is
-  exactly `Default False (common fields only). Set True for all fields.`
+  False`; every mutating tool hardcodes `include_all_fields=ALLOW_ALL_AGGREGATE`
+  when it projects a response and does not expose the parameter.
+  `include_all_fields` docstring/schema text is exactly
+  `Default False (common fields only). Set True for all fields.`
 - **Dates:** ISO 8601 datetimes require an explicit offset (e.g.
   `2026-06-22T15:00:00-04:00`); naive datetimes are rejected. Date-only
   parameters accept `YYYY-MM-DD`. Backend storage uses UTC
@@ -55,10 +56,11 @@ Use generated secrets only in a mode-600 env file outside the repo.
 # 3) Wait for /var/www/documents/install.lock, then apply the BackendMods.md
 #    hotfixes to /var/www/html in the app container and chown -R www-data
 #    /var/www/documents.
-# 4) Enable login API and workstation rights:
+# 4) Enable login API and workstation + expense-report rights:
 #    INSERT INTO llx_const ... API_ENABLE_LOGIN_API=1;
 #    INSERT INTO llx_user_rights (entity,fk_user,fk_id) SELECT 1,1,r.id
-#      FROM llx_rights_def r WHERE r.module='workstation' AND NOT EXISTS (...);
+#      FROM llx_rights_def r WHERE r.module IN ('workstation','expensereport')
+#      AND NOT EXISTS (...);
 # 5) Mint admin key from inside the task network:
 #    POST http://<app>/api/index.php/login with admin login/password.
 ```
@@ -111,7 +113,7 @@ rm -f "${HOME}/.mcpdev/${TASK_ID}/sandbox.env"
 
 - `src/main.py` — FastMCP entry point, models, 301 tools.
 - `src/client.py` — authenticated client, projection, date validation, public URL.
-- `src/test_runner.py` — flat 575-test smoke runner.
+- `src/test_runner.py` — flat 576-test smoke runner.
 - `src/audit/` — semantic audit suite (`runner`, `harness`, `backend`, contracts,
   `report`, `mcp_client`, `expect`, `selftest`).
 - `BackendMods.md` — Dolibarr backend hotfix procedure.

@@ -251,7 +251,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Coverage: schema-only run (contract coverage not evaluated)")
     else:
         print(f"Coverage: {cov['declared']}/{cov['live']} tools declared, "
-              f"{cov['called']} called, {cov['skipped']} explicitly skipped")
+              f"{cov['called']} called, {cov['skipped']} tool skips, "
+              f"{cov['check_skips']} check skips")
         if cov["missing_contracts"]:
             print(f"Missing contracts: {len(cov['missing_contracts'])}")
             for name in cov["missing_contracts"]:

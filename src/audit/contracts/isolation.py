@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..expect import first_id
 from ..harness import Scenario, scenario
+from ..mcp_client import AuditError
 
 
 def _tenant_call(sc: Scenario, label: str, tool: str, args: dict):
@@ -11,6 +12,12 @@ def _tenant_call(sc: Scenario, label: str, tool: str, args: dict):
     if client is None:
         sc.run.record("isolation", "tenant", label, tool, "FAIL",
                       "tenant client unavailable")
+        return None
+    try:
+        sc._guard(tool, args)
+    except AuditError as exc:
+        sc.run.record("isolation", "tenant", label, tool, "FAIL",
+                      f"guard refused tenant call: {exc}")
         return None
     call = client.call(tool, args)
     sc.run.tools_called.add(tool)

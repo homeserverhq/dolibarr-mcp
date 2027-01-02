@@ -108,6 +108,44 @@ def projection_gates(sc: Scenario) -> None:
         require(default_keys <= allowed,
                 f"{label} default leaked fields: {sorted(default_keys - allowed)}")
 
+    # Representative sub-resource line GET projection and flag pass-through.
+    prop_call = sc.call("create projection proposal", "proposals_create", {
+        "socid": int(tp_id),
+        "date": "2026-06-22T15:00:00-04:00",
+    })
+    prop_id = first_id(prop_call)
+    sc.own_ref("proposal", "", prop_id)
+    sc.cleanup("proposals_delete", {"id": prop_id})
+    line_call = sc.call("create projection proposal line",
+                        "proposals_create_line", {
+        "id": int(prop_id),
+        "desc": "projection line",
+        "qty": 1,
+        "subprice": 10.0,
+    })
+    line_id = first_id(line_call)
+    sc.own_ref("line", f"proposal:{prop_id}", line_id)
+    sub_default = sc.call("subresource line default", "proposals_get_lines",
+                          {"id": int(prop_id)})
+    sub_full = sc.call("subresource line full", "proposals_get_lines",
+                       {"id": int(prop_id), "include_all_fields": True})
+    sub_default_items = find_items(sub_default)
+    sub_full_items = find_items(sub_full)
+    require(bool(sub_default_items) and bool(sub_full_items),
+            "subresource lines missing in default/full responses")
+    sub_default_keys = set(sub_default_items[0])
+    sub_full_keys = set(sub_full_items[0])
+    sub_allowed = EXPECTED_COMMON_FIELDS["line"]
+    require(sub_default_keys <= sub_allowed,
+            f"subresource default leaked fields: {sorted(sub_default_keys - sub_allowed)}")
+    require(sub_default_keys <= sub_full_keys,
+            "subresource full response is missing default keys")
+    require(bool(sub_full_keys - sub_default_keys),
+            "subresource include_all_fields did not expand fields")
+    sc.run.record("projection", "gates", "subresource include_all_fields proposals_get_lines",
+                  "proposals_get_lines", "PASS",
+                  f"default={len(sub_default_keys)} full={len(sub_full_keys)} fields")
+
     # Aggregate list gate in both modes.
     for label, tool in (
         ("thirdparties", "thirdparties_list"),
@@ -153,22 +191,30 @@ def projection_gates(sc: Scenario) -> None:
 
 @scenario("projection", "mutation_enumeration", [])
 def mutation_gate_enumeration(sc: Scenario) -> None:
-    tools = sc.run.client.tool_names()
+    tools = sc.run.client.tools()
     gate_tools = sorted(
-        name for name in tools if "_create" in name or "_update" in name
+        str(tool.get("name") or "")
+        for tool in tools
+        if str(tool.get("name") or "")
+        and (tool.get("annotations") or {}).get("readOnlyHint") is False
     )
     covered_labels = {
         result.label for result in sc.run.results
-        if result.label.startswith("mutation gate ")
+        if result.domain == "coverage" and result.label.startswith("mutation gate ")
     }
+    coverage_selected = (
+        sc.run.domains is None or "coverage" in sc.run.domains
+    )
     for name in gate_tools:
         label = f"mutation gate {name}"
-        if label in covered_labels or any(
-            item.startswith(label) for item in covered_labels
-        ):
+        if label in covered_labels:
             sc.run.record("projection", "mutation_enumeration",
                           f"hardcoded gate {name}", name, "PASS",
                           "default-vs-full gate enumerated in coverage")
-        else:
+        elif not coverage_selected:
             sc.skip(f"hardcoded gate {name}", name,
                     "coverage scenario not executed in this domain-only run")
+        else:
+            sc.run.record("projection", "mutation_enumeration",
+                          f"hardcoded gate {name}", name, "FAIL",
+                          "non-readOnly tool has no mutation-gate coverage result")

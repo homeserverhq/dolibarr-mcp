@@ -4,7 +4,7 @@ One flat list. One loop. Zero if/and/or/isinstance/ternary.
 """
 import json, os, re, sys, time, uuid, httpx
 
-MCP_URL = f"http://localhost:{os.environ.get('MCP_SERVER_PORT','6033')}/mcp"
+MCP_URL = os.environ.get("MCP_URL") or f"http://localhost:{os.environ.get('MCP_SERVER_PORT','6033')}/mcp"
 HDR = {"Authorization": f"Bearer {os.environ.get('API_KEY','')}", "Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
 rid = uuid.uuid4().hex[:8]
 store = {}
@@ -750,6 +750,46 @@ async def main():
             leaked = ("t" + rid) in text
             results.append({"label": f"Leak scan {label}", "tool": tool, "status": "FAILED" if leaked else "PASSED", "text": text})
             print(f"  {('FAIL', 'PASS')[not leaked]} Leak scan {label}", file=sys.stderr)
+        _pub_origin = (os.environ.get("DOLIBARR_PUBLIC_URL") or os.environ.get("DOLIBARR_BASE_URL") or "").rstrip("/")
+        _internal = (os.environ.get("DOLIBARR_BASE_URL") or "").rstrip("/")
+        _probe_url = (_internal or _pub_origin) + "/public-url-probe"
+        _expected_url = _pub_origin + "/public-url-probe"
+        _lookalike = (_internal or _pub_origin) + ".evil.example/lookalike-probe"
+        _pub_detail = ""
+        _pub_ok = False
+        _pub_id = ""
+        _look_id = ""
+        async def _raw_call(tool, arguments):
+            _p = {"jsonrpc": "2.0", "id": 0, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+            _r = await client.post(MCP_URL, headers=_hdr, json=_p)
+            _r.raise_for_status()
+            _d = _r.json()["result"]
+            _t = _d["content"][0]["text"]
+            return _d, [json.loads, lambda x: {"_raw": x}][bool(_d.get("isError"))](_t)
+        try:
+            _created, _cd = await _raw_call("thirdparties_create", {"name": f"t{rid}-PUBURL", "client": "yes", "fournisseur": "yes", "url": _probe_url})
+            _pub_id = str(_cd.get("id") or "")
+            _got, _gd = await _raw_call("thirdparties_get", {"id": int(float(_pub_id)) if _pub_id else 0, "include_all_fields": True})
+            _actual = str(_gd.get("url") or "")
+            _url_ok = bool(_pub_origin) and _actual == _expected_url and (_pub_origin == _internal or _internal not in _actual)
+            _lcreated, _lcd = await _raw_call("thirdparties_create", {"name": f"t{rid}-PUBLOOK", "client": "yes", "fournisseur": "yes", "note_private": _lookalike})
+            _look_id = str(_lcd.get("id") or "")
+            _lgot, _lgd = await _raw_call("thirdparties_get", {"id": int(float(_look_id)) if _look_id else 0, "include_all_fields": True})
+            _actual2 = str(_lgd.get("note_private") or "")
+            _look_ok = _actual2 == _lookalike
+            _pub_ok = _url_ok and _look_ok
+            _pub_detail = f"expected={_expected_url!r} actual={_actual!r} lookalike_expected={_lookalike!r} lookalike_actual={_actual2!r}"
+        except Exception as _exc:
+            _pub_detail = f"{type(_exc).__name__}: {_exc}"
+        finally:
+            for _clean_id in (_pub_id, _look_id):
+                if _clean_id:
+                    try:
+                        await _raw_call("thirdparties_delete", {"id": int(float(_clean_id))})
+                    except Exception:
+                        pass
+        results.append({"label": "P7 public_url rewritten field and lookalike", "tool": "thirdparties_get", "status": "PASSED" if _pub_ok else "FAILED", "text": _pub_detail})
+        print(f"  {('FAIL', 'PASS')[_pub_ok]} P7 public_url rewritten field and lookalike", file=sys.stderr)
         passed = sum(r["status"] == "PASSED" for r in results)
         failed = len(results) - passed
         print(f"\n**Total:** {len(results)} | **PASSED:** {passed} | **FAILED:** {failed}")

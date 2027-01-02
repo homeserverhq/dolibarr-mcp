@@ -136,6 +136,8 @@ COMMON_FIELDS: dict[str, set[str]] = {
     "workstation": {"id", "ref", "label", "status", "type"},
     "object_link": {"id", "fk_source", "sourcetype", "fk_target", "targettype", "relationtype"},
     "doc": {"name", "relativename", "content-type", "size", "date"},
+    "stock": {"id", "fk_product", "fk_warehouse", "warehouse_id", "reel", "real_stock", "stock", "qty"},
+    "discount": {"id", "ref", "label", "description", "amount_ht", "amount_tva", "amount_ttc", "datec", "status"},
 }
 
 MODULEPART_MAP = {
@@ -448,10 +450,10 @@ class DolibarrClient:
         if page != 0: params["page"] = page
         return _project(await self.get(f"/products/{id}/categories", api_key, params=params), "category", include_all_fields)
 
-    async def products_get_stock(self, id: int, api_key: Optional[str] = None, selected_warehouse_id: int = 0) -> Any:
+    async def products_get_stock(self, id: int, api_key: Optional[str] = None, selected_warehouse_id: int = 0, include_all_fields: bool = False) -> Any:
         params = {}
         if selected_warehouse_id: params["selected_warehouse_id"] = selected_warehouse_id
-        return await self.get(f"/products/{id}/stock", api_key, params=params or None)
+        return _project(await self.get(f"/products/{id}/stock", api_key, params=params or None), "stock", include_all_fields)
 
     async def products_get_contacts(self, id: int, api_key: Optional[str] = None, type: str = "", include_all_fields: bool = False) -> Any:
         params = {}
@@ -792,8 +794,8 @@ class DolibarrClient:
     async def invoices_delete_contact(self, id: int, contactid: int, type: str, api_key: Optional[str] = None, **kwargs: Any) -> Any:
         await self.delete(f"/invoices/{id}/contact/{contactid}/{type}", api_key)
         return {"success": {"code": 200, "message": "Resource deleted"}}
-    async def invoices_get_discount(self, id: int, api_key: Optional[str] = None) -> Any:
-        return await self.get(f"/invoices/{id}/discount", api_key)
+    async def invoices_get_discount(self, id: int, api_key: Optional[str] = None, include_all_fields: bool = False) -> Any:
+        return _project(await self.get(f"/invoices/{id}/discount", api_key), "discount", include_all_fields)
 
     async def invoices_use_discount(self, id: int, discountid: int, api_key: Optional[str] = None) -> Any:
         return await self.post(f"/invoices/{id}/usediscount/{discountid}", api_key)

@@ -1123,15 +1123,16 @@ async def thirdparties_delete(
 async def thirdparties_get_outstanding_proposals(
     id: int,
     mode: str = "",
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get outstanding proposals for a third party.
 
     Args:
         id: The unique ID of the third party.
         mode: customer or supplier.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().thirdparties_get_outstanding_proposals(id, get_user_token(), mode=mode)
+    data = await get_client().thirdparties_get_outstanding_proposals(id, get_user_token(), mode=mode, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -1139,15 +1140,16 @@ async def thirdparties_get_outstanding_proposals(
 async def thirdparties_get_outstanding_orders(
     id: int,
     mode: str = "",
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get outstanding orders for a third party.
 
     Args:
         id: The unique ID of the third party.
         mode: customer or supplier.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().thirdparties_get_outstanding_orders(id, get_user_token(), mode=mode)
+    data = await get_client().thirdparties_get_outstanding_orders(id, get_user_token(), mode=mode, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -1155,15 +1157,16 @@ async def thirdparties_get_outstanding_orders(
 async def thirdparties_get_outstanding_invoices(
     id: int,
     mode: str = "",
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get outstanding invoices for a third party.
 
     Args:
         id: The unique ID of the third party.
         mode: customer or supplier.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().thirdparties_get_outstanding_invoices(id, get_user_token(), mode=mode)
+    data = await get_client().thirdparties_get_outstanding_invoices(id, get_user_token(), mode=mode, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -1171,17 +1174,18 @@ async def thirdparties_get_outstanding_invoices(
 async def thirdparties_get_representatives(
     id: int,
     mode: str = "all",
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get representatives for a third party.
 
     Args:
         id: The unique ID of the third party.
         mode: all, external, or internal.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
     _mode_map = {"all": 0, "external": 1, "internal": 2}
     mode = _mode_map[mode.lower()]
-    data = await get_client().thirdparties_get_representatives(id, get_user_token(), mode=mode)
+    data = await get_client().thirdparties_get_representatives(id, get_user_token(), mode=mode, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -1214,7 +1218,7 @@ async def thirdparties_get_categories(
     sortorder: str = "ASC",
     limit: int = 100,
     page: int = 0,
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get categories for a third party.
 
@@ -1224,8 +1228,9 @@ async def thirdparties_get_categories(
         sortorder: Sort order (ASC or DESC).
         limit: Maximum number of results.
         page: Page number (0-based).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().thirdparties_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page)
+    data = await get_client().thirdparties_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -1408,7 +1413,7 @@ async def contacts_get_categories(
     sortorder: str = "ASC",
     limit: int = 100,
     page: int = 0,
-    ctx: Context = None
+    include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get categories for a contact.
 
@@ -1418,8 +1423,9 @@ async def contacts_get_categories(
         sortorder: Sort order (ASC or DESC).
         limit: Maximum number of results.
         page: Page number (0-based).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().contacts_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page)
+    data = await get_client().contacts_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -1619,20 +1625,21 @@ async def products_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Products Get Subproducts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def products_get_subproducts(id: int, ctx: Context = None) -> dict[str, Any]:
+async def products_get_subproducts(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get sub-products for a product.
 
     Args:
         id: The unique ID of the product.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().products_get_subproducts(id, get_user_token())
+    data = await get_client().products_get_subproducts(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Products Get Categories", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
 async def products_get_categories(
     id: int, sortfield: str = "", sortorder: str = "ASC",
-    limit: int = 100, page: int = 0, ctx: Context = None
+    limit: int = 100, page: int = 0, include_all_fields: bool = False, ctx: Context = None
 ) -> dict[str, Any]:
     """Get categories for a product.
 
@@ -1642,31 +1649,34 @@ async def products_get_categories(
         sortorder: Sort order (ASC or DESC).
         limit: Maximum number of results.
         page: Page number (0-based).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().products_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page)
+    data = await get_client().products_get_categories(id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Products Get Stock", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def products_get_stock(id: int, selected_warehouse_id: int = 0, ctx: Context = None) -> dict[str, Any]:
+async def products_get_stock(id: int, selected_warehouse_id: int = 0, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get stock information for a product.
 
     Args:
         id: The unique ID of the product.
         selected_warehouse_id: Warehouse ID filter.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    return await get_client().products_get_stock(id, get_user_token(), selected_warehouse_id=selected_warehouse_id)
+    return await get_client().products_get_stock(id, get_user_token(), selected_warehouse_id=selected_warehouse_id, include_all_fields=include_all_fields)
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Products Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def products_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def products_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to a product.
 
     Args:
         id: The unique ID of the product.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().products_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().products_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -2029,14 +2039,15 @@ async def proposals_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Proposals Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def proposals_get_lines(id: int, sqlfilters: str = "", ctx: Context = None) -> dict[str, Any]:
+async def proposals_get_lines(id: int, sqlfilters: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get lines for a proposal.
 
     Args:
         id: The unique ID of the proposal.
         sqlfilters: Filter in SQL syntax. Example: (t.ref:like:'SO-%')and(t.status:>:1). Operators: like, notlike, =, !=, <, >, <=, >=, in.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().proposals_get_lines(id, get_user_token(), sqlfilters=sqlfilters)
+    data = await get_client().proposals_get_lines(id, get_user_token(), sqlfilters=sqlfilters, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2154,14 +2165,15 @@ async def proposals_setinvoiced(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Proposals Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def proposals_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def proposals_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to a proposal.
 
     Args:
         id: The unique ID of the proposal.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().proposals_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().proposals_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2283,13 +2295,14 @@ async def orders_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Orders Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def orders_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def orders_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get lines for an order.
 
     Args:
         id: The unique ID of the order.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().orders_get_lines(id, get_user_token())
+    data = await get_client().orders_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2436,13 +2449,14 @@ async def orders_create_from_proposal(proposalid: int, ctx: Context = None) -> d
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Orders Get Shipments", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def orders_get_shipments(id: int, ctx: Context = None) -> dict[str, Any]:
+async def orders_get_shipments(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get shipments for an order.
 
     Args:
         id: The unique ID of the order.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().orders_get_shipments(id, get_user_token())
+    data = await get_client().orders_get_shipments(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2458,14 +2472,15 @@ async def orders_create_shipment(id: int, warehouse_id: int, ctx: Context = None
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Orders Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def orders_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def orders_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to an order.
 
     Args:
         id: The unique ID of the order.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().orders_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().orders_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -2571,13 +2586,14 @@ async def invoices_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Invoices Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def invoices_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def invoices_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get lines for an invoice.
 
     Args:
         id: The unique ID of the invoice.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().invoices_get_lines(id, get_user_token())
+    data = await get_client().invoices_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2703,13 +2719,14 @@ async def invoices_settounpaid(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Invoices Get Payments", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def invoices_get_payments(id: int, ctx: Context = None) -> dict[str, Any]:
+async def invoices_get_payments(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get payments for an invoice.
 
     Args:
         id: The unique ID of the invoice.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().invoices_get_payments(id, get_user_token())
+    data = await get_client().invoices_get_payments(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2732,18 +2749,19 @@ async def invoices_add_payment(id: int, datepaye: str, paymentid: int, accountid
     """
     datepaye = _normalize_datetime(datepaye)
     params = CreateInvoicePaymentParam(datepaye=datepaye, paymentid=paymentid, accountid=accountid, closepaidinvoices=closepaidinvoices, num_payment=num_payment, comment=comment, amount=amount, chqemetteur=chqemetteur, chqbank=chqbank)
-    return await get_client().invoices_add_payment(id, params.model_dump(exclude_unset=True), get_user_token())
+    return await get_client().invoices_add_payment(id, params.model_dump(exclude_unset=True), get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Invoices Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def invoices_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def invoices_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to an invoice.
 
     Args:
         id: The unique ID of the invoice.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().invoices_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().invoices_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -2776,13 +2794,14 @@ async def invoices_delete_contact(id: int, contactid: int, type: str, ctx: Conte
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Invoices Get Discount", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def invoices_get_discount(id: int, ctx: Context = None) -> dict[str, Any]:
+async def invoices_get_discount(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get available discount for an invoice.
 
     Args:
         id: The unique ID of the invoice.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    return await get_client().invoices_get_discount(id, get_user_token())
+    return await get_client().invoices_get_discount(id, get_user_token(), include_all_fields=include_all_fields)
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Invoices Use Discount", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
@@ -2857,7 +2876,7 @@ async def payments_create(datepaye: str, paymentid: int, amount: float, accounti
     await get_client().invoices_create_line(pay_inv_id, line_data, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
     payload = CreateInvoicePaymentParam(datepaye=datepaye, paymentid=paymentid, accountid=accountid, closepaidinvoices=closepaidinvoices, amount=amount).model_dump(exclude_unset=True)
     payload["datepaye"] = _to_timestamp(str(payload["datepaye"]))
-    result = await get_client().invoices_add_payment(pay_inv_id, payload, get_user_token())
+    result = await get_client().invoices_add_payment(pay_inv_id, payload, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
     pay_id = result.get("id") if isinstance(result, dict) else result
     return {"id": pay_id, "_placeholder_invoice_id": pay_inv_id}
 
@@ -2994,14 +3013,15 @@ async def bankaccounts_transfer(bankaccount_from_id: int, bankaccount_to_id: int
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Bankaccounts Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def bankaccounts_get_lines(id: int, sqlfilters: str = "", ctx: Context = None) -> dict[str, Any]:
+async def bankaccounts_get_lines(id: int, sqlfilters: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Bankaccounts Get Lines.
 
     Args:
         id: The unique ID of the bank account.
         sqlfilters: Filter in SQL syntax. Example: (t.ref:like:'SO-%')and(t.status:>:1). Operators: like, notlike, =, !=, <, >, <=, >=, in.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().bankaccounts_get_lines(id, get_user_token(), sqlfilters=sqlfilters)
+    data = await get_client().bankaccounts_get_lines(id, get_user_token(), sqlfilters=sqlfilters, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -3029,13 +3049,14 @@ async def bankaccounts_create_line(id: int, date: str, type: str, label: str, am
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Bankaccounts Get Line", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def bankaccounts_get_line(line_id: int, ctx: Context = None) -> dict[str, Any]:
+async def bankaccounts_get_line(line_id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Bankaccounts Get Line.
 
     Args:
         line_id: Line ID.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    return await get_client().bankaccounts_get_line(line_id, get_user_token())
+    return await get_client().bankaccounts_get_line(line_id, get_user_token(), include_all_fields=include_all_fields)
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Bankaccounts Update Line", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
@@ -3195,14 +3216,15 @@ async def supplier_orders_create_line(id: int, desc: str, qty: float, subprice: 
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Supplier Orders Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def supplier_orders_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def supplier_orders_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Supplier Orders Get Contacts.
 
     Args:
         id: The unique ID of the supplier order.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().supplier_orders_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().supplier_orders_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -3278,7 +3300,7 @@ async def supplier_orders_receive(id: int, closeopenorder: bool = False, comment
             Example: [{"id": 1, "qty": 2.0, "warehouse": 3, "fk_product": 4}]
     """
     closeopenorder = 1 if closeopenorder else 0
-    return await get_client().supplier_orders_receive(id, get_user_token(), closeopenorder=closeopenorder, comment=comment, lines=lines or [])
+    return await get_client().supplier_orders_receive(id, get_user_token(), closeopenorder=closeopenorder, comment=comment, lines=lines or [], include_all_fields=ALLOW_ALL_AGGREGATE)
 
 # ============================================================
 # Supplier Invoices
@@ -3380,13 +3402,14 @@ async def supplier_invoices_delete(id: int, ctx: Context = None) -> dict[str, An
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Supplier Invoices Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def supplier_invoices_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def supplier_invoices_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Supplier Invoices Get Lines.
 
     Args:
         id: The unique ID of the supplier invoice.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().supplier_invoices_get_lines(id, get_user_token())
+    data = await get_client().supplier_invoices_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -3477,13 +3500,14 @@ async def supplier_invoices_settopaid(id: int, close_code: str = "", close_note:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Supplier Invoices Get Payments", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def supplier_invoices_get_payments(id: int, ctx: Context = None) -> dict[str, Any]:
+async def supplier_invoices_get_payments(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Supplier Invoices Get Payments.
 
     Args:
         id: The unique ID of the supplier invoice.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().supplier_invoices_get_payments(id, get_user_token())
+    data = await get_client().supplier_invoices_get_payments(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -3504,7 +3528,7 @@ async def supplier_invoices_add_payment(id: int, datepaye: str, payment_mode_id:
     """
     params = CreateSupplierInvoicePaymentParam(datepaye=datepaye, payment_mode_id=payment_mode_id, accountid=accountid, closepaidinvoices=closepaidinvoices, num_payment=num_payment, comment=comment, amount=amount).model_dump(exclude_unset=True)
     params["datepaye"] = _to_timestamp(str(params["datepaye"])) if "T" in str(params["datepaye"]) or " " in str(params["datepaye"]) else int(str(params["datepaye"]))
-    return await get_client().supplier_invoices_add_payment(id, params, get_user_token())
+    return await get_client().supplier_invoices_add_payment(id, params, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
 
 # ============================================================
 # Supplier Proposals
@@ -3763,7 +3787,7 @@ async def contracts_activate_line(id: int, lineid: int, datestart: str, dateend:
     params["datestart"] = _to_timestamp(str(params["datestart"])) if "T" in str(params["datestart"]) or " " in str(params["datestart"]) else int(str(params["datestart"]))
     if params.get("dateend"):
         params["dateend"] = _to_timestamp(str(params["dateend"])) if "T" in str(params["dateend"]) or " " in str(params["dateend"]) else int(str(params["dateend"]))
-    return await get_client().contracts_activate_line(id, lineid, params, get_user_token())
+    return await get_client().contracts_activate_line(id, lineid, params, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Contracts Delete Line", readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False))
@@ -3888,13 +3912,14 @@ async def boms_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Boms Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def boms_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def boms_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get lines for a BOM.
 
     Args:
         id: The unique ID of the BOM.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().boms_get_lines(id, get_user_token())
+    data = await get_client().boms_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
@@ -4159,25 +4184,27 @@ async def projects_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Projects Get Tasks", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def projects_get_tasks(id: int, includetimespent: int = 0, ctx: Context = None) -> dict[str, Any]:
+async def projects_get_tasks(id: int, includetimespent: int = 0, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get tasks for a project.
 
     Args:
         id: The unique ID of the project.
         includetimespent: Include time spent flag.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().projects_get_tasks(id, get_user_token(), includetimespent=includetimespent)
+    data = await get_client().projects_get_tasks(id, get_user_token(), includetimespent=includetimespent, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Projects Get Timespent", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def projects_get_timespent(id: int, ctx: Context = None) -> dict[str, Any]:
+async def projects_get_timespent(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Projects Get Timespent.
 
     Args:
         id: The unique ID of the project.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().projects_get_timespent(id, get_user_token())
+    data = await get_client().projects_get_timespent(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -4194,14 +4221,15 @@ async def projects_validate(id: int, notrigger: bool = False, ctx: Context = Non
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Projects Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def projects_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def projects_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to a project.
 
     Args:
         id: The unique ID of the project.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().projects_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().projects_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -4300,13 +4328,14 @@ async def tasks_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Tasks Get Timespent", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def tasks_get_timespent(id: int, ctx: Context = None) -> dict[str, Any]:
+async def tasks_get_timespent(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get time spent entries for a task.
 
     Args:
         id: The unique ID of the task.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().tasks_get_timespent(id, get_user_token())
+    data = await get_client().tasks_get_timespent(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -4330,9 +4359,9 @@ async def tasks_add_timespent(id: int, date: str, duration: float, product_id: i
     payload = params.model_dump(exclude_unset=True)
     if billable != 1:
         payload["billable"] = billable
-    result = await get_client().tasks_add_timespent(id, payload, get_user_token())
+    result = await get_client().tasks_add_timespent(id, payload, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
     # Fetch the timespent list to get the created entry's ID
-    timespent_list = await get_client().tasks_get_timespent(id, get_user_token())
+    timespent_list = await get_client().tasks_get_timespent(id, get_user_token(), include_all_fields=ALLOW_ALL_AGGREGATE)
     if isinstance(timespent_list, list) and timespent_list:
         ts = timespent_list[-1]
         tsid = ts.get("id") or ts.get("timespent_line_id", 0)
@@ -4373,14 +4402,15 @@ async def tasks_delete_timespent(id: int, timespent_id: int, ctx: Context = None
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Tasks Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def tasks_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def tasks_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to a task.
 
     Args:
         id: The unique ID of the task.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().tasks_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().tasks_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -4710,13 +4740,14 @@ async def interventions_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Interventions Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def interventions_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def interventions_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get lines for an intervention.
 
     Args:
         id: The unique ID of the intervention.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().interventions_get_lines(id, get_user_token())
+    data = await get_client().interventions_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -4813,14 +4844,15 @@ async def interventions_close(id: int, notrigger: bool = False, ctx: Context = N
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Interventions Get Contacts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def interventions_get_contacts(id: int, type: str = "", ctx: Context = None) -> dict[str, Any]:
+async def interventions_get_contacts(id: int, type: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Get contacts linked to an intervention.
 
     Args:
         id: The unique ID of the intervention.
         type: Contact type code (e.g. BILLING, SHIPPING, CUSTOMER).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().interventions_get_contacts(id, get_user_token(), type=type)
+    data = await get_client().interventions_get_contacts(id, get_user_token(), type=type, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -4924,13 +4956,14 @@ async def expense_reports_delete(id: int, ctx: Context = None) -> dict[str, Any]
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Expense Reports Get Lines", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def expense_reports_get_lines(id: int, ctx: Context = None) -> dict[str, Any]:
+async def expense_reports_get_lines(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Expense Reports Get Lines.
 
     Args:
         id: The unique ID of the expense report.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().expense_reports_get_lines(id, get_user_token())
+    data = await get_client().expense_reports_get_lines(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
@@ -5387,7 +5420,7 @@ async def categories_get_types(ctx: Context = None) -> dict[str, Any]:
 
 @mcp.tool(tags={"dolibarr", "primary"}, annotations=ToolAnnotations(
     title="Categories Get For Object", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def categories_get_for_object(type: str, id: int, sortfield: str = "", sortorder: str = "ASC", limit: int = 100, page: int = 0, ctx: Context = None) -> dict[str, Any]:
+async def categories_get_for_object(type: str, id: int, sortfield: str = "", sortorder: str = "ASC", limit: int = 100, page: int = 0, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Categories Get For Object.
 
     Args:
@@ -5397,8 +5430,9 @@ async def categories_get_for_object(type: str, id: int, sortfield: str = "", sor
         sortorder: Sort order (ASC or DESC).
         limit: Maximum number of results.
         page: Page number (0-based).
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().categories_get_for_object(type, id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page)
+    data = await get_client().categories_get_for_object(type, id, get_user_token(), sortfield=sortfield, sortorder=sortorder, limit=limit, page=page, include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
@@ -5607,13 +5641,14 @@ async def multi_currencies_delete(id: int, ctx: Context = None) -> dict[str, Any
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Multi Currencies Get Rates", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def multi_currencies_get_rates(id: int, ctx: Context = None) -> dict[str, Any]:
+async def multi_currencies_get_rates(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Multi Currencies Get Rates.
 
     Args:
         id: The unique ID of the multi currency.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().multi_currencies_get_rates(id, get_user_token())
+    data = await get_client().multi_currencies_get_rates(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 # ============================================================
@@ -5835,13 +5870,14 @@ async def workstations_delete(id: int, ctx: Context = None) -> dict[str, Any]:
 # ============================================================
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Object Links Get", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def object_links_get(id: int, ctx: Context = None) -> dict[str, Any]:
+async def object_links_get(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Object Links Get.
 
     Args:
         id: The unique ID of the object link.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().object_links_get(id, get_user_token())
+    data = await get_client().object_links_get(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
@@ -5865,7 +5901,7 @@ async def object_links_create(fk_source: int, sourcetype: str, fk_target: int, t
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Object Links Get By Values", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def object_links_get_by_values(fk_source: int = 0, sourcetype: str = "", fk_target: int = 0, targettype: str = "", relationtype: str = "", ctx: Context = None) -> dict[str, Any]:
+async def object_links_get_by_values(fk_source: int = 0, sourcetype: str = "", fk_target: int = 0, targettype: str = "", relationtype: str = "", include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Object Links Get By Values.
 
     Args:
@@ -5874,12 +5910,13 @@ async def object_links_get_by_values(fk_source: int = 0, sourcetype: str = "", f
         fk_target: Target object ID.
         targettype: Target object type.
         relationtype: Relation type.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
     def _map_type(t: str) -> str:
         return {"thirdparty": "societe", "contact": "societe", "subscription": "adherent", "conferenceorboothattendee": "projet"}.get(t, t)
     st = _map_type(sourcetype)
     tt = _map_type(targettype)
-    return await get_client().object_links_get_by_values(get_user_token(), fk_source=fk_source, sourcetype=st, fk_target=fk_target, targettype=tt, relationtype=relationtype)
+    return await get_client().object_links_get_by_values(get_user_token(), fk_source=fk_source, sourcetype=st, fk_target=fk_target, targettype=tt, relationtype=relationtype, include_all_fields=include_all_fields)
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Object Links Delete", readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False))
@@ -5948,22 +5985,22 @@ async def users_get_by_email(email: str, includepermissions: bool = False, inclu
         email: Email address.
         includepermissions: Include permissions flag.
         include_all_fields: Default False (common fields only). Set True for all fields.
-
     """
-    data = await get_client().users_list(get_user_token(), sqlfilters=f"(email:=:'{email}')", limit=1)
-    user = isinstance(data, list) and len(data) > 0 and data[0] or {}
-    return isinstance(user, dict) and user or {}
+    includepermissions = 1 if includepermissions else 0
+    data = await get_client().users_get_by_email(email, get_user_token(), includepermissions=includepermissions, include_all_fields=include_all_fields)
+    return data if isinstance(data, dict) else {}
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Users Get Info", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def users_get_info(includepermissions: bool = False, ctx: Context = None) -> dict[str, Any]:
+async def users_get_info(includepermissions: bool = False, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Users Get Info.
 
     Args:
         includepermissions: Include permissions flag.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
     includepermissions = 1 if includepermissions else 0
-    return await get_client().users_get_info(get_user_token(), includepermissions=includepermissions)
+    return await get_client().users_get_info(get_user_token(), includepermissions=includepermissions, include_all_fields=include_all_fields)
 
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Users List Groups", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
@@ -6000,13 +6037,14 @@ async def users_get_group(id: int, load_members: bool = False, includepermission
     return await get_client().users_get_group(id, get_user_token(), load_members=load_members, includepermissions=includepermissions, include_all_fields=include_all_fields)
 @mcp.tool(tags={"advanced", "dolibarr"}, annotations=ToolAnnotations(
     title="Users Get User Groups", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-async def users_get_user_groups(id: int, ctx: Context = None) -> dict[str, Any]:
+async def users_get_user_groups(id: int, include_all_fields: bool = False, ctx: Context = None) -> dict[str, Any]:
     """Users Get User Groups.
 
     Args:
         id: The unique ID of the user.
+        include_all_fields: Default False (common fields only). Set True for all fields.
     """
-    data = await get_client().users_get_user_groups(id, get_user_token())
+    data = await get_client().users_get_user_groups(id, get_user_token(), include_all_fields=include_all_fields)
     return {"items": json_to_toon(data)}
 
 @mcp.tool(tags={"basic", "dolibarr"}, annotations=ToolAnnotations(
